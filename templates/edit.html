@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}CubeLog - Edit Solve{% endblock %}
+{% block content %}
+
+<h1>Edit Solve #{{ solve.id }}</h1>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+<form method="post">
+    <div class="form-row">
+        <div>
+            <label for="time_seconds">Time (seconds)</label>
+            <input type="number" step="0.01" min="0" name="time_seconds" id="time_seconds"
+                   value="{{ solve.time_seconds }}" required>
+        </div>
+        <div>
+            <!-- Dynamic dropdown built from Puzzles table -->
+            <label for="puzzle_id">Puzzle</label>
+            <select name="puzzle_id" id="puzzle_id" required>
+                {% for puzzle in puzzles %}
+                <option value="{{ puzzle.id }}" {% if puzzle.id == solve.puzzle_id %}selected{% endif %}>
+                    {{ puzzle.name }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+    <div class="form-row">
+        <div>
+            <label for="penalty">Penalty</label>
+            <select name="penalty" id="penalty">
+                <option value="none" {% if solve.penalty == 'none' %}selected{% endif %}>None</option>
+                <option value="+2" {% if solve.penalty == '+2' %}selected{% endif %}>+2</option>
+                <option value="dnf" {% if solve.penalty == 'dnf' %}selected{% endif %}>DNF</option>
+            </select>
+        </div>
+        <div>
+            <!-- Session dropdown built dynamically from Sessions table -->
+            <label for="session_id">Session</label>
+            <select name="session_id" id="session_id">
+                <option value="">-- no session --</option>
+                {% for s in sessions %}
+                <option value="{{ s.id }}" {% if solve.session_id == s.id %}selected{% endif %}>
+                    {{ s.name }} ({{ s.puzzle.name }})
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+    <div>
+        <label for="scramble">Scramble</label>
+        <input type="text" name="scramble" id="scramble" value="{{ solve.scramble or '' }}">
+    </div>
+    <div>
+        <label for="notes">Notes</label>
+        <textarea name="notes" id="notes" rows="2">{{ solve.notes or '' }}</textarea>
+    </div>
+    <button type="submit" class="btn btn-primary">Save Changes</button>
+    <a href="{{ url_for('home') }}">
+        <button type="button" class="btn" style="margin-left:8px">Cancel</button>
+    </a>
+</form>
+
+{% endblock %}

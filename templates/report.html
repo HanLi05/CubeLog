@@ -1,0 +1,226 @@
+{% extends 'base.html' %}
+{% block title %}CubeLog - Report{% endblock %}
+{% block content %}
+
+<div class="section">
+    <h1>Solve Report</h1>
+    <form method="post">
+        <div class="form-row-3">
+            <div>
+                <!-- Dynamic dropdown built from Puzzles table -->
+                <label for="puzzle_id">Puzzle</label>
+                <select name="puzzle_id" id="puzzle_id">
+                    <option value="">All puzzles</option>
+                    {% for puzzle in puzzles %}
+                    <option value="{{ puzzle.id }}"
+                        {% if filters.get('puzzle_id') == puzzle.id|string %}selected{% endif %}>
+                        {{ puzzle.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <!-- Dynamic dropdown built from Sessions table -->
+                <label for="session_id">Session</label>
+                <select name="session_id" id="session_id">
+                    <option value="">All sessions</option>
+                    {% for s in sessions %}
+                    <option value="{{ s.id }}"
+                        {% if filters.get('session_id') == s.id|string %}selected{% endif %}>
+                        {{ s.name }} ({{ s.puzzle.name }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label for="min_time">Min Time (s)</label>
+                <input type="number" step="0.01" min="0" name="min_time" id="min_time"
+                       value="{{ filters.get('min_time', '') }}" placeholder="e.g. 8.00">
+            </div>
+        </div>
+        <div class="form-row-3">
+            <div>
+                <label for="max_time">Max Time (s)</label>
+                <input type="number" step="0.01" min="0" name="max_time" id="max_time"
+                       value="{{ filters.get('max_time', '') }}" placeholder="e.g. 30.00">
+            </div>
+            <div>
+                <label for="date_from">Date From</label>
+                <input type="date" name="date_from" id="date_from" value="{{ filters.get('date_from', '') }}">
+            </div>
+            <div>
+                <label for="date_to">Date To</label>
+                <input type="date" name="date_to" id="date_to" value="{{ filters.get('date_to', '') }}">
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Generate Report</button>
+    </form>
+</div>
+
+{% if stats %}
+<div class="section">
+    <h2>Statistics - {{ stats.count }} solve{{ 's' if stats.count != 1 }}</h2>
+    <div>
+        <div class="stat-box">
+            <div class="stat-label">Best</div>
+            <div class="stat-value">{% if stats.best %}{{ "%.2f"|format(stats.best) }}s{% else %}—{% endif %}</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label">Worst</div>
+            <div class="stat-value">{% if stats.worst %}{{ "%.2f"|format(stats.worst) }}s{% else %}—{% endif %}</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label">Average</div>
+            <div class="stat-value">{% if stats.average %}{{ "%.2f"|format(stats.average) }}s{% else %}—{% endif %}</div>
+        </div>
+        {% if stats.ao5 is not none %}
+        <div class="stat-box">
+            <div class="stat-label">Ao5</div>
+            <div class="stat-value">{{ "%.2f"|format(stats.ao5) }}s</div>
+        </div>
+        {% endif %}
+        {% if stats.ao12 is not none %}
+        <div class="stat-box">
+            <div class="stat-label">Ao12</div>
+            <div class="stat-value">{{ "%.2f"|format(stats.ao12) }}s</div>
+        </div>
+        {% endif %}
+        <div class="stat-box">
+            <div class="stat-label">DNFs</div>
+            <div class="stat-value penalty-dnf">{{ stats.dnf_count }}</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label">+2s</div>
+            <div class="stat-value penalty-plus2">{{ stats.plus2_count }}</div>
+        </div>
+    </div>
+</div>
+
+{% if per_session_rows %}
+<div class="section">
+    <h3>Breakdown by Session</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>Session</th>
+                <th>Total Solves</th>
+                <th>Best</th>
+                <th>Average</th>
+                <th>DNFs</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in per_session_rows %}
+            <tr>
+                <td>{{ row.name }}</td>
+                <td>{{ row.total }}</td>
+                <td>{{ "%.2f"|format(row.best) if row.best else 'N/A' }}</td>
+                <td>{{ "%.2f"|format(row.avg) if row.avg else 'N/A' }}</td>
+                <td>{{ row.dnfs }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+
+{% if per_puzzle_rows %}
+<div class="section">
+    <h2>Breakdown by Puzzle</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Puzzle</th>
+                <th>Solves</th>
+                <th>Best</th>
+                <th>Average</th>
+                <th>DNFs</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in per_puzzle_rows %}
+            <tr>
+                <td>{{ row.name }}</td>
+                <td>{{ row.total }}</td>
+                <td>{{ "%.2f"|format(row.best) }}s</td>
+                <td>{{ "%.2f"|format(row.avg) }}s</td>
+                <td class="penalty-dnf">{{ row.dnfs }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+
+{% if daily_rows %}
+<div class="section">
+    <h2>Day-by-Day Average</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Solves</th>
+                <th>Average</th>
+                <th>Best</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in daily_rows %}
+            <tr>
+                <td>{{ row.day }}</td>
+                <td>{{ row.total }}</td>
+                <td>{{ "%.2f"|format(row.avg) }}s</td>
+                <td>{{ "%.2f"|format(row.best) }}s</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+
+<div class="section">
+    <h2>Matching Solves</h2>
+    {% if solves %}
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Time</th>
+                <th>Penalty</th>
+                <th>Puzzle</th>
+                <th>Scramble</th>
+                <th>Notes</th>
+                <th>Date</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for solve in solves %}
+            <tr>
+                <td style="color:#555">{{ solve.id }}</td>
+                <td>
+                    {% if solve.penalty == 'dnf' %}
+                        <span class="penalty-dnf">DNF</span>
+                    {% elif solve.penalty == '+2' %}
+                        <span class="penalty-plus2">{{ "%.2f"|format(solve.time_seconds + 2) }}+</span>
+                    {% else %}
+                        {{ "%.2f"|format(solve.time_seconds) }}s
+                    {% endif %}
+                </td>
+                <td><span class="penalty-{{ solve.penalty }}">{{ solve.penalty }}</span></td>
+                <td>{{ solve.puzzle.name }}</td>
+                <td style="color:#555; max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap">
+                    {{ solve.scramble or '—' }}
+                </td>
+                <td style="color:#777">{{ solve.notes or '—' }}</td>
+                <td style="color:#555">{{ solve.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="no-results">No solves match the selected filters.</p>
+    {% endif %}
+</div>
+{% endif %}
+
+{% endblock %}

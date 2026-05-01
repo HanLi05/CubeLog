@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% block title %}CubeLog - Sessions{% endblock %}
+{% block content %}
+
+<div class="section">
+    <h1>Sessions</h1>
+    <p style="color:#666; font-size:13px; margin-bottom:20px">
+        Sessions let you group solves into named practice blocks. Assign a session when logging a solve, then compare sessions on the Compare page.
+    </p>
+    <form method="post">
+        <div class="form-row">
+            <div>
+                <label for="name">Session Name</label>
+                <input type="text" name="name" id="name" placeholder="e.g. Morning Practice, Tournament Prep" required>
+            </div>
+            <div>
+                <!-- Dynamic dropdown from Puzzles table -->
+                <label for="puzzle_id">Puzzle</label>
+                <select name="puzzle_id" id="puzzle_id" required>
+                    <option value="">-- select --</option>
+                    {% for puzzle in puzzles %}
+                    <option value="{{ puzzle.id }}">{{ puzzle.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Create Session</button>
+    </form>
+</div>
+
+<div class="section">
+    <h2>All Sessions</h2>
+    {% if sessions %}
+    <table>
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Puzzle</th>
+                <th>Solves</th>
+                <th>Created</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for s in sessions %}
+            <tr>
+                <td>{{ s.name }}</td>
+                <td>{{ s.puzzle.name }}</td>
+                <td style="color:#888">{{ session_counts.get(s.id, 0) }}</td>
+                <td style="color:#555">{{ s.created_at.strftime('%Y-%m-%d') }}</td>
+                <td>
+                    <form method="post" action="{{ url_for('delete_session', session_id=s.id) }}"
+                          style="display:inline"
+                          onsubmit="return confirm('Delete session? Solves will be kept but unlinked.')">
+                        <button type="submit" class="btn btn-danger" style="padding:4px 10px; font-size:11px;">del</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="no-results">No sessions yet. Create one above.</p>
+    {% endif %}
+</div>
+
+{% endblock %}
